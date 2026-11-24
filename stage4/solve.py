@@ -4,11 +4,9 @@ import argparse
 import sys
 
 parser = argparse.ArgumentParser(
-    description="""stage4/  Solve the coupled free-surface (kinematical) equation and power-law Stokes momentum equations for a 2D ice sheet.  Initial dome shape is from the Halfar solution.  Uses an extruded mesh of quadrilaterals, and defaults to Q2 x DQ1 for (u,p) in the Stokes equations.  Uses first-order, mostly-explicit, adaptive time-stepping based on the Swedish stabilizations (see slides), supplemented by a CFL condition motivated by margin-advance considerations.  The free-surface update is by a variational inequality (free-boundary) method.""",
+    description="""stage4/  Solve the coupled free-surface (kinematical) equation and power-law Stokes momentum equations for a 2D ice sheet.  Initial dome shape is from the Halfar solution.  Uses an extruded mesh of quadrilaterals, and defaults to Q2 x DQ1 for (u,p) in the Stokes equations; optionally H(div)-conforming RTCF x DQ1.  Uses first-order, semi-implicit, adaptive time-stepping based on the Stockholm double stabilization (see slides).  The free-surface update is by a variational inequality (free-boundary) method.  A CFL condition is used because of margin-motion considerations.  Get options help with -solvehelp.""",
     add_help=False,
 )
-hs = "-hdiv only: minimum taper min(s)/max(s) of thick columns (default=0.3)"
-parser.add_argument("-theta", type=float, metavar="T", default=0.3, help=hs)
 hs = "-hdiv only: interior penalty constant (default=10)"
 parser.add_argument("-alpha", type=float, metavar="A", default=10.0, help=hs)
 hs = "coefficient to use in CFL scheme for time-stepping (default=0.25)"
@@ -17,10 +15,10 @@ hs = "regularization used in viscosity (default=1.0e-4)"
 parser.add_argument("-eps", type=float, metavar="EPS", default=1.0e-4, help=hs)
 hs = "initial ice thickness in center of dome (default=1000 m)"
 parser.add_argument("-H0", type=float, metavar="H0", default=1000.0, help=hs)
-hs = "half-width of computational domain (default=15000 m)"
-parser.add_argument("-L", type=float, metavar="L", default=15000.0, help=hs)
 hs = "use H(div) velocity (RTCF2) and DQ1 pressure, instead of Q2 x (-pressure)"
 parser.add_argument("-hdiv", action="store_true", default=False, help=hs)
+hs = "half-width of computational domain (default=15000 m)"
+parser.add_argument("-L", type=float, metavar="L", default=15000.0, help=hs)
 hs = "maximum number of time steps (default=10000)"
 parser.add_argument("-maxN", type=int, metavar="N", default=10000, help=hs)
 hs = "maximum time step in years (set DT > 0 to engage)"
@@ -29,9 +27,9 @@ hs = "subintervals in coarse mesh (default=50)"
 parser.add_argument("-mx", type=int, metavar="MX", default=50, help=hs)
 hs = "vertical layers in coarse mesh (default=4)"
 parser.add_argument("-mz", type=int, metavar="MZ", default=4, help=hs)
-hs = "turn off CFL determination of time step; instead -maxdt, -T determine time axis"
+hs = "turn off CFL determination of time step; instead -maxdt, -T determine steps"
 parser.add_argument("-nocfl", action="store_true", default=False, help=hs)
-hs = "turn off edge stabilization"
+hs = "turn off implicit edge stabilization in surface equation"
 parser.add_argument("-noedge", action="store_true", default=False, help=hs)
 hs = "turn off extrapolated-load (FSSA-type) stabilization"
 parser.add_argument("-noload", action="store_true", default=False, help=hs)
@@ -41,7 +39,7 @@ hs = "output filename for movie; provide .pvd name to turn movie on"
 parser.add_argument("-omovie", metavar="FILE.pvd", default=None, help=hs)
 hs = "output filename for ice area time series; provide name to turn on"
 parser.add_argument("-ots", metavar="FILE.txt", default=None, help=hs)
-hs = "element type to use for pressure: DQ1|DG0|Q1 (default=DQ1)"
+hs = "element type to use for pressure: DQ1|DG0|Q1 (default=DQ1; only DQ1 for -hdiv)"
 pcho = ["DQ1", "DG0", "Q1"]
 parser.add_argument("-pressure", metavar="X", choices=pcho, default="DQ1", help=hs)
 hs = "initial half-width of dome (default=10000 m)"
@@ -50,7 +48,9 @@ hs = "print help for solve.py options and stop"
 parser.add_argument("-solvehelp", action="store_true", default=False, help=hs)
 hs = "end of run time in years (default=5.0)"
 parser.add_argument("-T", type=float, metavar="T", default=5.0, help=hs)
-hs = "put in no-tangential-traction walls so s>b everywhere"
+hs = "-hdiv only: minimum taper min(s)/max(s) of thick columns (default=0.3)"
+parser.add_argument("-theta", type=float, metavar="TH", default=0.3, help=hs)
+hs = "use no-tangential-traction walls; effective if L is small enough"
 parser.add_argument("-walls", action="store_true", default=False, help=hs)
 args, passthroughoptions = parser.parse_known_args()
 if args.solvehelp:
