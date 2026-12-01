@@ -68,6 +68,7 @@ All stages can be run in parallel.
 
 ## version log
 
+  * **v2.5**  Better slides.
   * **v2.4**  Return links to extra slides, better content/text.
   * **v2.2|3**  Better text/citations.
   * **v2.1**  Switch pressure elements.
